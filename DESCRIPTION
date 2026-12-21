@@ -1,61 +1,87 @@
 Package: SpatFD
 Type: Package
 Title: Functional Geostatistics: Univariate and Multivariate Functional Spatial Prediction
-Version: 0.0.1
-Date: 2024-06-18
+Version: 1.0.0
 Authors@R: c(person(given = c("Martha","Patricia"),
        family = "Bohorquez Castañeda",
-       role = c("aut","cre"), 
+       role = c("aut","cre"),
        email = "mpbohorquezc@unal.edu.co"),
        person(given = c("Diego","Alejandro"),
        family = "Sandoval Skinner",
-       role = c("aut"), 
+       role = c("aut"),
        email = "diasandovalsk@unal.edu.co"),
        person(given = "Angie",
        family = "Villamil",
-       role = c("aut"), 
+       role = c("aut"),
        email = "acvillamils@unal.edu.co"),
        person(given = c("Samuel","Hernando"),
        family = "Sanchez Gutierrez",
-       role = c("aut"), 
+       role = c("aut"),
        email = "ssanchezgu@unal.edu.co"),
        person(given = "Nathaly",
        family = "Vergel Serrano",
-       role = c("ctb"), 
+       role = c("ctb"),
        email = "nvergel@unal.edu.co"),
        person(given = c("Miguel","Angel"),
        family = "Munoz Layton",
-       role = c("ctb"), 
+       role = c("ctb"),
        email = "mmunozl@unal.edu.co"),
        person(given = "Valeria",
        family = "Bejarano Salcedo",
-       role = c("ctb"), 
+       role = c("ctb"),
        email = "vbejaranos@unal.edu.co"),
        person(given = c("Venus","Celeste"),
        family = "Puertas",
-       role = c("ctb"), 
+       role = c("ctb"),
        email = "vpuertasg@unal.edu.co"),
        person(given = c("Ruben","Dario"),
        family = "Guevara Gonzalez",
-       role = c("aut"), 
+       role = c("aut"),
        email = "rdguevarag@unal.edu.co"),
        person(given = c("Joan","Nicolas"),
        family = "Castro Cortes",
-       role = c("ctb"), 
+       role = c("ctb"),
        email = "jocastroc@unal.edu.co"),
        person(given = "Ramon",
        family = "Giraldo Henao",
-       role = c("aut"), 
+       role = c("aut"),
        email = "rgiraldoh@unal.edu.co"),
        person(given = "Jorge",
        family = "Mateu",
-       role = c("aut"), 
-       email = "mateu@mat.uji.es")
+       role = c("aut"),
+       email = "mateu@mat.uji.es"),
+       person(given = "Mendivenson",
+       family = "Barragán Zabala",
+       role = c("aut"),
+       email = "mbarraganz@unal.edu.co")
        )
-Depends: R (>= 3.6.0)
-Description: Performance of functional kriging, cokriging, optimal sampling and simulation for spatial prediction of functional data. The framework of spatial prediction, optimal sampling and simulation are extended from scalar to functional data. 'SpatFD' is based on the Karhunen-Loève expansion that allows to represent the observed functions in terms of its empirical functional principal components. Based on this approach, the functional auto-covariances and cross-covariances required for  spatial functional predictions and optimal sampling, are completely determined by the sum of the spatial auto-covariances and cross-covariances of the respective score components. The package provides new classes of data and functions for modeling spatial dependence structure among curves. The spatial prediction of curves at unsampled locations can be carried out using two types of predictors, and both of them report, the respective variances of the prediction error. In addition, there is a function for the determination of spatial locations sampling configuration that ensures minimum variance of spatial functional prediction. There are also two functions for plotting predicted curves at each location and mapping the surface at each time point, respectively. References Bohorquez, M., Giraldo, R., and Mateu, J. (2016) <doi:10.1007/s10260-015-0340-9>, Bohorquez, M., Giraldo, R., and Mateu, J. (2016) <doi:10.1007/s00477-016-1266-y>, Bohorquez M., Giraldo R. and Mateu J. (2021) <doi:10.1002/9781119387916>.
+Description: Functional data handling for functional geostatistics. Observed
+    curves are smoothed and represented through their empirical functional
+    principal components, so that spatial prediction of curves reduces to
+    the spatial modelling of the score components. The geostatistical
+    modelling of the scores is decoupled from the package: scores can be
+    exported to 'gstat', and fitted variogram models can be translated back
+    into a common representation. References: Bohorquez, M., Giraldo, R.,
+    and Mateu, J. (2016) <doi:10.1007/s10260-015-0340-9>, Bohorquez, M.,
+    Giraldo, R., and Mateu, J. (2016) <doi:10.1007/s00477-016-1266-y>,
+    Bohorquez M., Giraldo R. and Mateu J. (2021) <doi:10.1002/9781119387916>.
 License: GPL-3
 Encoding: UTF-8
-Imports: ggplot2,plotly,dplyr,utils,stats,proxy,reshape,gstat,sp,fda,sf,MASS,methods,geoR,tidyr,fda.usc
-LazyData: true
-RoxygenNote: 7.2.3
+Depends:
+    R (>= 4.1.0)
+Imports:
+    fda,
+    graphics,
+    grDevices,
+    stats,
+    utils
+Suggests:
+    gstat,
+    plotly,
+    sf,
+    sp,
+    testthat (>= 3.0.0)
+LazyData: false
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2

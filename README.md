@@ -1,185 +1,170 @@
-SpatFD <img src="man/figures/logo.png" width="170" height="193" align="right" />
-=======================
-Functional Geostatistics: Univariate and Multivariate Functional Spatial Prediction, optimal sampling, simulation and classification.
+# SpatFD <img src="man/figures/logo.png" align="right" height="139" alt="SpatFD logo" />
 
-![version](https://img.shields.io/badge/version-0.1.0-blue)
-[![Licence](https://img.shields.io/badge/licence-GPL--3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.en.html)
+**Functional Geostatistics: Univariate and Multivariate Functional Spatial Prediction and Optimal Sampling**
 
-Spatial analysis and modeling for univariate and multivariate spatially correlated functional data: 
-exploratory tools, kriging, cokriging, spatial optimal sampling, supervised classification and simulation. The theoretical framework of geostatistics is extended from scalar to functional data.  The package provides new classes of data and functions for modeling spatial dependence structure among curves and involving it in further analyses. The spatial prediction of curves at unsampled locations can be carried out using two types of functional predictors, and both of them minimize and report, the respective variances of the prediction error and the results of the Leave-One-Out Cross-Validation. In addition, there is a function for the determination of spatial locations sampling configuration by optimizing the spatial functional prediction. There are also two functions for plotting predicted curves at each location and mapping the surface at each time point, respectively. The supervised classification involves spatial correlation and includes its generalization to the case of repeated functional measures at each spatial location. The simulation of spatially correlated functional data, can be conditional or unconditional, and it is built under the assumption of Joint Gaussian Hilbert Spaces.
+[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://github.com/Mendivenson/SpatFD)
+[![License: GPL-3](https://img.shields.io/badge/license-GPL--3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.en.html)
+[![Status](https://img.shields.io/badge/status-active%20development-orange.svg)](https://github.com/Mendivenson/SpatFD)
+
+> **Under active development.** This repository holds the redesign of SpatFD. The stable release is
+> on [CRAN](https://cran.r-project.org/package=SpatFD) and the original repository is
+> [mpbohorquezc/SpatFD-Functional-Geostatistics](https://github.com/mpbohorquezc/SpatFD-Functional-Geostatistics).
+
+## Description
+
+SpatFD extends geostatistics from scalar data to functional data: each site carries a whole curve
+instead of a single value. Observed curves are smoothed and represented through their empirical
+functional principal components, so that the spatial prediction of curves reduces to the spatial
+modelling of the score components.
+
+The package provides exploratory tools, functional kriging and cokriging, leave-one-out
+cross-validation and spatial optimal sampling. Functional predictors minimize, and report, the
+prediction error variance.
+
+The geostatistical modelling of the scores is decoupled from the package: scores are exported to
+`gstat`, the variograms are fitted there (or with any other tool), and the fitted models are brought
+back into a common representation used for prediction.
 
 ## Installation
-You can install the **development** version from [Github](https://github.com/mpbohorquezc/SpatFD-Functional-Geostatistics).
-```s
-install.packages("devtools")
-devtools::install_github("mpbohorquezc/SpatFD-Functional-Geostatistics", ref = "main")
+
+The development version can be installed from GitHub:
+
+```r
+# install.packages("remotes")
+remotes::install_github("Mendivenson/SpatFD")
 ```
 
+Fitting variograms requires `gstat`, and predicting over maps requires `sf`.
+
 ## Overview
-The objects class and usage in the different functions are listed.
 
-- `SpatFD` return an object class 'SpatFD' which is used in functional kriging and to obtain the spatial random field of scores.
-- `KS_scores_lambdas`,`COKS_scores_lambdas` return an object class 'KS_pred','COKS_pred' to use in the linear combinations to obtain functional kriging and cokriging. Plots are made with `ggplot_KS` and `ggmap_KS`.
-- `FD_optimal_design` return an object class 'OptimalSpatialDesign' that can be used with print.
+| Function | Class | Purpose |
+|:---------|:------|:--------|
+| `spatfd()` | `SpatFD` | Smooths the curves of one variable and computes their functional principal components. |
+| `to_gstat()` | `gstat` | Exports the scores of one or several variables to fit their variograms with `gstat`. |
+| `spatfd_model()` | `SpatFDmodel` | Joins one or several `SpatFD` objects with the fitted variogram models (`gstat` models, a table of parameters or functions of distance). |
+| `predict()` | `SpatFDpred` | Ordinary functional kriging (one variable) or cokriging (several variables with cross-variograms), at new sites or over an `sf` map. Methods `"scores"` and `"lambda"`. |
+| `leave_one_out()` | `SpatFDloo` | Compares models and methods by leaving one site out at a time. |
+| `optimal_design()` | `SpatFDdesign` | Chooses the `k` new stations that minimize the total prediction variance over a region. |
+| `models()`, `availablemodels()` | | Catalog of variogram models. |
 
-## Example of use
+Every class has `print()` and `plot()` methods; `SpatFD` and `SpatFDmodel` also have `summary()`.
+
+Included datasets: `air_mexico` (PM10 and NO2 in Mexico City), `air_bogota` (PM10 in Bogotá) and
+`vowels`.
+
+## Example
+
+Prediction of PM10 and NO2 curves in Mexico City. The two pollutants are not measured at the same
+stations.
+
 ```r
 library(SpatFD)
 library(gstat)
+data(air_mexico)
 
-# Load data and coordinates
-data(AirQualityBogota)
+# 1. Functional data: smoothing and functional principal components, one variable at a time
+pm10 <- spatfd(pm10_mexico, coords = coords_pm10_mexico,
+               basis = 'fourier', nbasis = 21, lambda = 0.000001,
+               nharm = 2, name = 'PM10')
+no2  <- spatfd(no2_mexico, coords = coords_no2_mexico,
+               basis = 'fourier', nbasis = 21, lambda = 0.000001,
+               nharm = 2, name = 'NO2')
 
-#s_0 nonsampled location. It could be data.frame or matrix and one or more locations of interest
-newcoorden=data.frame(X=seq(93000,105000,len=100),Y=seq(97000,112000,len=100))
-#newcoorden=data.frame(X=110000,Y=126000)
-#newcoorden=matrix(c(110000.23,109000,109500,130000.81,129000,131000),nrow=3,ncol=2,byrow=T)
+summary(pm10)
+plot(pm10)                  # Smoothed curves
+plot(pm10, mode = 'pca')    # Principal components
 
-# Building the SpatFD object
-SFD_PM10 <- SpatFD(PM10, coords = coord[, -1], basis = "Bsplines", nbasis = 17,norder=5, lambda = 0.00002, nharm=3)
-summary(SFD_PM10)
+# 2. Variograms of the scores, fitted with gstat. With 13 PM10 stations, wider lags (4.5 km)
+#    than gstat's default keep enough pairs per lag.
+#    First components of PM10 and NO2: linear model of coregionalization
+g1  <- to_gstat(pm10, no2, pcs = c(PM10 = 1, NO2 = 1))
+v1  <- variogram(g1, width = 4500, cutoff = 27000)
+v1  <- v1[v1$dist > 0, ]    # Drop the cross semivariance of collocated stations
+lmc <- fit.lmc(v1, g1, vgm(1, 'Sph', 20000, nugget = 1), fit.method = 1, correct.diagonal = 1.01)
 
-# Semivariogram models for each spatial random field of scores
-modelos <- list(vgm(psill = 2199288.58, "Wav", range = 1484.57, nugget =  0),
-                vgm(psill = 62640.74, "Mat", range = 1979.43, nugget = 0,kappa=0.68),
-                vgm(psill =37098.25, "Exp", range = 6433.16, nugget =  0))
+#    Second component of PM10, on its own
+v2  <- variogram(to_gstat(pm10), width = 4500, cutoff = 27000)
+pc2 <- fit.variogram(v2[v2$id == 'PM10.PC2', ], vgm(NA, 'Sph', 20000, NA), fit.ranges = FALSE)
 
-# Functional kriging. Functional spatial prediction at each location of interest
-#method = "lambda"
-#Computation of lambda_i
-KS_SFD_PM10_l <- KS_scores_lambdas(SFD_PM10, newcoorden ,method = "lambda", model = modelos)
-class(KS_SFD_PM10_l)
+variograms <- c(lmc$model, list(PM10.PC2 = pc2))
 
-# method = "scores"
-#Simple kriging of scores
-KS_SFD_PM10_sc <- KS_scores_lambdas(SFD_PM10, newcoorden, method = "scores", model = modelos)
+# 3. Model: variables + fitted variograms
+modelo <- spatfd_model(pm10, no2, model = variograms)
+summary(modelo)
+plot(modelo, width = 4500, cutoff = 27000)   # Empirical and fitted variograms
 
-# method = "both"
-KS_SFD_PM10_both <- KS_scores_lambdas(SFD_PM10, newcoorden, method = "both", model = modelos)
+# 4. Functional cokriging at new sites and over a map
+sitios <- data.frame(X = c(482000, 490000, 500000),
+                     Y = c(2140000, 2155000, 2170000),
+                     row.names = c('norte', 'centro', 'sur'))
 
-summary(KS_SFD_PM10_l)
-summary(KS_SFD_PM10_sc)
-summary(KS_SFD_PM10_both)
+prediccion <- predict(modelo, sitios, method = 'scores')
+prediccion
+plot(prediccion, variable = 'PM10')
 
-# Linear combinations among weigths predictions and eigenfunctions
-recons_fd(KS_SFD_PM10_l)
-recons_fd(KS_SFD_PM10_sc)
-recons_fd(KS_SFD_PM10_both)
+mapa <- predict(modelo, map_mexico, variable = 'PM10', method = 'lambda', grid_size = 2000)
+plot(mapa, time = 100)      # Prediction and its variance
 
-# Curve and variance prediction plots
-ggplot_KS(KS_SFD_PM10_l)
-ggplot_KS(KS_SFD_PM10_l, show.varpred = T) 
-ggplot_KS(KS_SFD_PM10_sc)
-ggplot_KS(KS_SFD_PM10_sc, show.varpred = T) 
-#Curve and variance prediction for both methods
-PlotKS=ggplot_KS(KS_SFD_PM10_both,
-          main = "Plot 1 - Using Scores",
-          main2 = "Plot 2 - Using Lambda",
-          ylab = "PM10")
-PlotKS[[1]]
-PlotKS[[2]]
+# 5. Leave-one-out cross-validation: with and without cross-variograms
+sin_cruzados <- spatfd_model(pm10, no2,
+                             model = variograms[c('PM10.PC1', 'PM10.PC2', 'NO2.PC1')])
+validacion   <- leave_one_out(con_cruzados = modelo, sin_cruzados = sin_cruzados)
+validacion
+plot(validacion, variable = 'PM10')
 
-# Smoothed prediction maps for the given specific times 
-ggmap_KS(KS_SFD_PM10_l,
-         map_path = map,
-         window_time = c(3500),
-         zmin = 25,
-         zmax = 100)
-
-ggmap_KS(KS_SFD_PM10_both,
-         map_path = map,
-         window_time = c(2108),
-         method = "lambda",
-         zmin = 50,
-         zmax = 120)
-
-ggmap_KS(KS_SFD_PM10_both,
-         map_path = map,
-         window_time = c(5108,5109,5110),
-         method = "scores",
-         zmin = 50,
-         zmax = 120)
-
-# Cross Validation 
-crossval_loo(KS_SFD_PM10_l)
-crossval_loo(KS_SFD_PM10_sc)
-crossval_loo(KS_SFD_PM10_both)
-
-# Optimal spatial design
-s0 <- cbind(2*runif(100),runif(100)) # random coordinates on (0,2)x(0,1)
-fixed_stations <- cbind(2*runif(4),runif(4))
-x_grid <- seq(0,2,length = 30)
-y_grid <- seq(0,1,length = 30)
-grid <- cbind(rep(x_grid,each = 30),rep(y_grid,30))
-model  <- vgm(psill = 5.665312,
-                  model = "Exc",
-                  range = 8000,
-                  kappa = 1.62,
-                  add.to = vgm(psill = 0.893,
-                               model = "Nug",
-                               range = 0,
-                               kappa = 0))
-FD_optimal_design(k = 10, s0 = s0, model = model,
-                  grid = grid, nharm = 2, plt = TRUE,
-                  fixed_stations = fixed_stations) -> OSD
-OSD$new_stations
-OSD$fixed_stations
-OSD$plot
-class(OSD)
-
-#### Real Data Example ####
-vgm_model  <- vgm(psill = 5.665312,
-                  model = "Exc",
-                  range = 8000,
-                  kappa = 1.62,
-                  add.to = vgm(psill = 0.893,
-                               model = "Nug",
-                               range = 0,
-                               kappa = 0))
-
-my.CRS <- sp::CRS("EPSG:21899") # https://epsg.io/21899
-map <- as(map, "Spatial")
-
-bogota_shp <- sp::spTransform(map,my.CRS)
-target <- sp::spsample(bogota_shp,n = 100, type = "random")
-# The set of points in which we want to predict optimally.
-old_stations <- sp::spsample(bogota_shp,n = 3, type = "random")
-# The set of stations that are already fixed.
-
-FD_optimal_design(k = 10, s0 = target,model = vgm_model,
-               map = map,plt = TRUE,
-               fixed_stations = old_stations) -> res
-res
-class(res)
-
-# Functional cokriging
-data(COKMexico)
-SFD_PM10_NO2 <- SpatFD(Mex_PM10, coords = coord_PM10, basis = "Fourier", nbasis = 21, lambda = 0.000001, nharm = 2)
-SFD_PM10_NO2 <- SpatFD(NO2, coords = coord_NO2, basis = "Fourier", nbasis = 27, lambda = 0.000001, nharm = 2,
-                      add = SFD_PM10_NO2)
-model1 <- gstat::vgm(647677.1,"Gau",23317.05)
-model1 <- gstat::vgm(127633,"Wav",9408.63, add.to = model1)
-newcoords <- data.frame(x = 509926,y = 2179149)
-COKS_Mex <- COKS_scores_lambdas(SFD_PM10_NO2,newcoords,model1)
-summary(COKS_Mex)
-ggplot_KS(COKS_Mex)
-ggmap_KS(COKS_Mex,map_path = map_mex,method = 'scores')
+# 6. Optimal spatial design: 3 new stations measuring PM10 and NO2
+set.seed(1)
+diseno <- optimal_design(modelo, k = 3, targets = map_mexico, candidate_size = 10000)
+diseno
+plot(diseno)
 ```
 
+## Roadmap
 
-## For more information
-You can read:
+### Done
 
-  - https://onlinelibrary.wiley.com/doi/book/10.1002/9781119387916
-  - https://link.springer.com/article/10.1007/s10260-015-0340-9
-  - https://link.springer.com/article/10.1007/s00477-016-1266-y
+- [x] Functional data handling (`spatfd()`), including missing values and dates.
+- [x] Export of the scores to `gstat` and translation of fitted models (`to_gstat()`, `spatfd_model()`).
+- [x] Univariate and multivariate prediction (ordinary kriging and cokriging) with its own solver.
+- [x] Methods `"scores"` and `"lambda"`, at new sites and over maps.
+- [x] Leave-one-out cross-validation.
+- [x] Optimal spatial design, univariate and multivariate.
 
-## License
-This package is free and open source software, licensed under GPL-3.
+### Pending
+
+- [ ] **Simulation** of spatially correlated functional data, conditional and unconditional.
+- [ ] **Classification** (supervised) of spatially correlated functional data.
+- [ ] **Animated plots** of predictions over a map. `plot_animated()` exists as an experimental
+      function: its frames match the static maps at the same times, but by default they are
+      equally spaced times rather than the times of the data, and it still lacks tests.
+- [ ] Anisotropic variogram models.
+- [ ] Vignettes.
+
+## Development guide
+
+[`notas/guia.html`](notas/guia.html) (in Spanish, built from [`notas/guia.Rmd`](notas/guia.Rmd)) covers
+the use of every function, the architecture of the package, its internal tools (the kriging solver,
+the system matrix, the fast design criterion), the design decisions taken and how to continue the
+pending work. Download the HTML file and open it in a browser.
+
+## Further reading
+
+- [Geostatistical Functional Data Analysis: Theory and Methods](https://onlinelibrary.wiley.com/doi/book/10.1002/9781119387916)
+- [Optimal sampling for spatial prediction of functional data](https://link.springer.com/article/10.1007/s10260-015-0340-9)
+- [Multivariate functional random fields: prediction and optimal sampling](https://link.springer.com/article/10.1007/s00477-016-1266-y)
 
 ## References
- * Bohorquez, M., Giraldo, R., & Mateu, J. (2016). Optimal sampling for spatial prediction of functional data. Statistical Methods & Applications, 25(1), 39-54.
- * Bohorquez, M., Giraldo, R., & Mateu, J. (2016). Multivariate functional random fields: prediction and optimal sampling. Stochastic Environmental Research and Risk Assessment, 31, pages53–70 (2017).
- * Bohorquez M., Giraldo R. and Mateu J. (2021). Spatial prediction and optimal sampling of functional data in Geostatistical Functional Data Analysis: Theory and Methods. John Wiley  Sons, Chichester, UK. ISBN: 978-1-119-38784-8. https://www.wiley.com/en-us/Geostatistical+Functional+Data+Analysis-p-9781119387848.
 
+- Bohorquez, M., Giraldo, R., & Mateu, J. (2016). Optimal sampling for spatial prediction of
+  functional data. *Statistical Methods & Applications*, 25(1), 39–54.
+- Bohorquez, M., Giraldo, R., & Mateu, J. (2017). Multivariate functional random fields:
+  prediction and optimal sampling. *Stochastic Environmental Research and Risk Assessment*, 31,
+  53–70.
+- Bohorquez, M., Giraldo, R., & Mateu, J. (2021). *Geostatistical Functional Data Analysis:
+  Theory and Methods*. John Wiley & Sons, Chichester, UK. ISBN 978-1-119-38784-8.
 
+## License
+
+This package is free and open source software, licensed under
+[GPL-3](https://www.gnu.org/licenses/gpl-3.0.en.html).

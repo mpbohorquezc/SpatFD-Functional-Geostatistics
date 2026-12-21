@@ -1,6 +1,6 @@
+^archive$
+^dev$
+^readme\.md$
 ^.*\.Rproj$
 ^\.Rproj\.user$
-^CRAN-SUBMISSION$
-^application$
-^test$
-^cran-comments\.md$
+^RJournal$
